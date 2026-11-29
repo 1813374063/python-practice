@@ -44,7 +44,7 @@ print(pds.loc[[pds["接诊量"].idxmax()]])
 print()
 print("7.接诊量 < 90 的科室有哪些？打印去重后的科室名。")
 
-pds_4 = pds[pds['接诊量'] < 90]['科室'].unique()
+pds_4 = pds.loc[pds['接诊量'] < 90, '科室'].unique()
 print(pds_4)
 
 #8. 分别 各科室每月总接诊量。（提示：4 次布尔筛选 + `sum()`）
@@ -58,7 +58,6 @@ for i in pds['月份'].unique():
 
 #9.两种填法对比：分别用 `fillna(0)` 和 `fillna(mean)` 填缺失值，各算一次总接诊量 `sum()`，看差多少。
 print()
-pds_5 = pds.fillna(0)
 print(pds['接诊量'].fillna(0).sum())
 
 print(pds['接诊量'].fillna(pds['接诊量'].mean()).sum())

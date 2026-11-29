@@ -13,7 +13,7 @@ select * from visits v where v.visit_month >='2026-10-01' and v.visit_month <='2
 select t.priority,COUNT(T.ticket_id ) from tickets T group by t.priority   order by t.priority
 
 'A5 已解决工单（resolved / closed）的平均处理天数 | 日期相减 + 口径 |'
-SELECT AVG(resolved_at - created_at)*24 AS 平均处理天数
+SELECT AVG(resolved_at - created_at) AS avg_days
 FROM tickets
 WHERE status IN ('resolved', 'closed');
 
@@ -87,11 +87,12 @@ where exists(select * from tickets t where t.dept_id = d.dept_id and t.priority 
 
 
 'C3 | 找出工单数量**高于所有科室平均值**的科室 | 子查询 AVG |'
-
-select t2.dept_id ,count(*) as sd from tickets t2 
-group by t2.dept_id 
-having count(*) > (select AVG(c) from (select d.dept_id,count(t.ticket_id) as c from departments d left join  tickets t on t.dept_id = d.dept_id group by d.dept_id )as sub) 
-
+SELECT dept_id, COUNT(*) AS cnt
+FROM tickets
+GROUP BY dept_id
+HAVING COUNT(*) > (
+    SELECT AVG(c) FROM (SELECT COUNT(*) AS c FROM tickets GROUP BY dept_id) sub
+);
 
 
 ' D1 | 给每个科室的工单按创建时间从早到晚编号（每科内部 1,2,3…） | ROW_NUMBER + PARTITION BY |'

@@ -18,6 +18,7 @@ dirty = int(df["接诊量"].isna().sum())
 # ② 按科室分组算平均（mean 自动跳过 NaN），round 取整
 #    sort=False：保持科室首次出现的顺序（和旧版字典顺序一致）
 avg = df.groupby("科室", sort=False)["接诊量"].mean().round().astype(int)
+print(avg)
 
 # ③ 输出
 with open(RESULT_PATH, "w", encoding="utf-8") as f:
