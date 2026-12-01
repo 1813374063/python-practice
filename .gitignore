@@ -31,3 +31,10 @@ history_file/
 
 # 临时截图
 now_file_list.jpg
+
+# matplotlib 字体缓存（本地生成）
+.mplconfig/
+_mpl_test.png
+
+# DSH 插件行业简报（另一个任务的产物，不属于学习仓库）
+dsh-plugin-digest/
