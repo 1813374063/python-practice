@@ -12,10 +12,17 @@
     2. 重试：偶发网络抖动自动再来一次（只重试网络错误，不重试 4xx）
     3. 统计：累计 token 用量 —— 这是你在算成本时唯一能看的数据
 
+密钥从哪来（按优先级）：
+    1. 构造参数 api_key=...
+    2. 环境变量 DEEPSEEK_API_KEY（官方约定名，必用；兼容读 LLM_API_KEY）
+    3. 项目根目录的 key.txt（老方式，仅兼容用）
+    设置方式见根目录 set-api-key.ps1。
+
 单独运行这个文件会做一次自检（打印一次问答 + token 用量）。
 """
 
 from pathlib import Path
+import os
 import time
 
 import requests
@@ -25,22 +32,47 @@ import requests
 # ---------------------------------------------------------------
 BASE_URL = "https://api.deepseek.com"
 MODEL = "deepseek-chat"           # 平台支持的模型名；返回体里的 model 可能是具体版本号
-KEY_PATH = Path(__file__).resolve().parents[1] / "key.txt"   # 项目根目录的 key.txt
+
+# 密钥来源优先级：环境变量 > 老方式的 key.txt 明文文件
+ENV_NAMES = ("DEEPSEEK_API_KEY", "LLM_API_KEY")
+KEY_PATH = Path(__file__).resolve().parents[1] / "key.txt"   # 仅作兼容兜底，可为空
 
 TIMEOUT = 60      # 秒。必设，否则网络一卡脚本就挂死
 MAX_RETRY = 2     # 网络错误最多再试 2 次（总共 3 次）
+
+
+def load_api_key() -> str:
+    """按「环境变量 → key.txt」的顺序取密钥，都找不到就抛错。
+
+    为什么优先环境变量：
+        1. 明文文件容易误提交、误截图、误发群，且删了还有回收站；
+        2. 换机器 / 换目录只改一次变量，代码不用动；
+        3. CI、服务器上本来就只有环境变量这一条路。
+    """
+    for name in ENV_NAMES:
+        value = os.getenv(name)
+        if value and value.strip():
+            return value.strip()
+
+    if KEY_PATH.exists():
+        # .strip() 非常重要：记事本存的 key 常带换行，带换行的 key 会 401
+        return KEY_PATH.read_text(encoding="utf-8").strip()
+
+    raise FileNotFoundError(
+        "没有找到 API Key。推荐两种做法（任选其一）：\n"
+        "  1. 在本项目根目录运行  .\\set-api-key.ps1   （输入不回显、不落盘）\n"
+        "  2. 手工设当前终端：       $env:DEEPSEEK_API_KEY = \"sk-...\"\n"
+        "    永久写入用户变量：      [Environment]::SetEnvironmentVariable('DEEPSEEK_API_KEY','sk-...','User')\n"
+        f"兼容老方式：也可以把 key 放进 {KEY_PATH}"
+    )
 
 
 class LLMClient:
     """只做一件事：把 messages 发出去，把回答文本拿回来。"""
 
     def __init__(self, api_key: str | None = None, model: str = MODEL):
-        if api_key is None:
-            if not KEY_PATH.exists():
-                raise FileNotFoundError(f"找不到密钥文件：{KEY_PATH}")
-            # .strip() 非常重要：记事本存的 key 常带换行，带换行的 key 会 401
-            api_key = KEY_PATH.read_text(encoding="utf-8").strip()
-        self.api_key = api_key
+        # 显式传入 > 环境变量 > key.txt；后面两种由 load_api_key() 统一处理
+        self.api_key = api_key.strip() if api_key else load_api_key()
         self.model = model
         self.session = requests.Session()          # 复用连接，比每次新建快
         # 用量统计
@@ -133,7 +165,7 @@ if __name__ == "__main__":
     reply = client.chat(
         messages=[
             {"role": "system", "content": "你说话极简，不超过 20 个字。"},
-            {"role": "user", "content": "用一句话说明你为什么是语言模型"},
+            {"role": "user", "content": "用一句话说明你都能做什么？"},
         ],
         temperature=0,
         max_tokens=60,
