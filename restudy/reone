@@ -1,0 +1,86 @@
+
+def a(records):
+    count_a = {}
+    for record in records:
+        dept = record['科室']
+        if dept not in count_a :
+            count_a[dept] = 0
+        count_a[dept] += record['接诊量']
+    return count_a
+
+
+def b(records):
+    count_b = a(records)
+    top_b = 0
+    best = -1
+    for key,value in count_b.items():
+        if value>top_b:
+            top_b = value
+            best = key
+    return best
+
+   
+
+records = [
+    {"科室": "内科", "接诊量": 32},
+    {"科室": "外科", "接诊量": 27},
+    {"科室": "内科", "接诊量": 18},
+    {"科室": "儿科", "接诊量": 41},
+    {"科室": "外科", "接诊量": 22},
+]
+
+print(a(records))
+print(b(records))
+
+line = "2026-09-20 08:15:32 [警告] 接口HIS01响应超时"
+
+def parse_log(line):
+    part = line.split(' ')
+    return {'日期': part[0], '时间': part[1], '级别': part[2].strip('[]'), '信息': part[3]}
+    
+
+print(parse_log(line))
+
+from pathlib import Path
+
+base_dir = Path(__file__).parent.resolve()
+try:
+    with open(base_dir/"python-basics"/"data"/"workload.csv", encoding="utf-8") as f:
+
+        total = {}       # 科室 -> 总和
+        count = {}       # 科室 -> 个数
+        skip = 0         # 脏数据计数
+        first_line = True   #建立假想的一套逻辑
+        for line in f:
+            line = line.strip()
+            if first_line:             # 跳过表头（新招，照抄）
+                first_line = False
+                continue
+            parts = line.split(",")    # 拆成 ["内科","1月","118"]
+            dept = parts[0]
+            try:
+                value = int(parts[2])
+            except ValueError:         # "暂无"转不成数字，跳过并计数（新招，照抄）
+                skip += 1
+                continue
+            # ↓ 你的活：填 4 行
+            # total[dept] 累加 value（初始化 + 累加，第2关套路）
+            # count[dept] 累加 1（也是套路，只是每次加 1）
+            if dept not in total:
+                total[dept] = 0
+            total[dept] +=value
+            if dept not in count:
+                count[dept] = 0
+            count[dept] += 1
+    print(total)
+    print(count)
+    print(skip)
+except FileNotFoundError:
+    print("请检查文件路径是否正确，或者文件是否存在。")
+
+else:
+    with open(base_dir/"python-basics"/"data"/"result.txt", "w", encoding="utf-8") as out:
+        for dept in total:
+            avg = total[dept] // count[dept]
+            out.write(f"{dept}: 平均工作量 {avg}\n")
+    print(f"跳过脏数据 {skip} 行") 

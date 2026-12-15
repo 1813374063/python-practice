@@ -1,0 +1,37 @@
+import sqlite3, csv
+
+conn = sqlite3.connect("workload.db")   # 打开数据库文件，没有就新建
+cur = conn.cursor()                      # 拿一支"笔"，用它下命令
+  
+  # 建表：先画好 3 列
+cur.execute("""                        
+CREATE TABLE IF NOT EXISTS 科室工作量 (
+    科室 TEXT, 月份 TEXT, 工作量 INTEGER
+)""")
+
+rows = [                                 # 6 条数据
+    ("内科","1月",118), ("内科","2月",125),
+    ("外科","1月",96),  ("外科","2月",104),
+    ("儿科","1月",132), ("儿科","2月",128),
+]
+cur.execute("DELETE FROM 科室工作量")
+cur.executemany("INSERT INTO 科室工作量 VALUES (?,?,?)", rows) #批量插入数据库
+conn.commit()                            # 保存（不 commit 白写）
+
+ # 查前3名
+cur.execute("""                         
+SELECT 科室, SUM(工作量) AS 总量
+FROM 科室工作量
+GROUP BY 科室
+ORDER BY 总量 DESC
+LIMIT 3
+""")
+top3 = cur.fetchall()
+print(top3)
+
+with open("top3.csv","w",encoding="utf-8",newline="") as f:  # 导出CSV
+    w = csv.writer(f)
+    w.writerow(["科室","总工作量"])
+    w.writerows(top3)
+
+conn.close()
